@@ -167,7 +167,6 @@ export default function App() {
           <input
             type="file"
             accept="image/*"
-            capture="environment"
             onChange={handleScan}
             disabled={isScanning}
             className="hidden"
