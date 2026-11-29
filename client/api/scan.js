@@ -4,6 +4,8 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const ARTWORKS_LIST = [
   { id: "nuit-etoilee", title: "La Nuit étoilée sur le Rhône", artist: "Vincent van Gogh" },
+  { id: "autoportrait", title: "Autoportrait", artist: "Vincent van Gogh" },
+  { id: "la-chambre", title: "La Chambre à Arles", artist: "Vincent van Gogh" },
   { id: "dejeuner-herbe", title: "Le Déjeuner sur l'herbe", artist: "Édouard Manet" },
   { id: "moulin-galette", title: "Bal du moulin de la Galette", artist: "Pierre-Auguste Renoir" }
 ];
