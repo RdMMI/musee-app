@@ -3,11 +3,27 @@ import { GoogleGenAI } from "@google/genai";
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const ARTWORKS_LIST = [
-  { id: "nuit-etoilee", title: "La Nuit étoilée sur le Rhône", artist: "Vincent van Gogh" },
-  { id: "autoportrait", title: "Autoportrait", artist: "Vincent van Gogh" },
-  { id: "la-chambre", title: "La Chambre à Arles", artist: "Vincent van Gogh" },
+  { id: "raboteurs-parquet", title: "Les Raboteurs de parquet", artist: "Gustave Caillebotte" },
+  { id: "coquelicots", title: "Les Coquelicots", artist: "Claude Monet" },
+  { id: "cathedrale-rouen", title: "La Cathédrale de Rouen (série)", artist: "Claude Monet" },
+  { id: "origine-monde", title: "L'Origine du monde", artist: "Gustave Courbet" },
+  { id: "enterrement-ornans", title: "Un enterrement à Ornans", artist: "Gustave Courbet" },
+  { id: "atelier-peintre", title: "L'Atelier du peintre", artist: "Gustave Courbet" },
+  { id: "des-glaneuses", title: "Des glaneuses", artist: "Jean-François Millet" },
+  { id: "angelus", title: "L'Angélus", artist: "Jean-François Millet" },
+  { id: "olympia", title: "Olympia", artist: "Édouard Manet" },
+  { id: "nuit-etoilee", title: "La Nuit étoilée (sur le Rhône)", artist: "Vincent van Gogh" },
+  { id: "gare-saint-lazare", title: "La Gare Saint-Lazare", artist: "Claude Monet" },
+  { id: "autoportrait", title: "Autoportrait (dit de Saint-Rémy)", artist: "Vincent van Gogh" },
+  { id: "la-chambre", title: "La Chambre de Van Gogh à Arles (3ᵉ version)", artist: "Vincent van Gogh" },
+  { id: "eglise-auvers", title: "L'Église d'Auvers-sur-Oise", artist: "Vincent van Gogh" },
+  { id: "meridienne", title: "La Méridienne (ou La Sieste, d'après Millet)", artist: "Vincent van Gogh" },
   { id: "dejeuner-herbe", title: "Le Déjeuner sur l'herbe", artist: "Édouard Manet" },
-  { id: "moulin-galette", title: "Bal du moulin de la Galette", artist: "Pierre-Auguste Renoir" }
+  { id: "moulin-galette", title: "Bal du moulin de la Galette", artist: "Pierre-Auguste Renoir" },
+  { id: "petite-danseuse", title: "La Petite Danseuse de quatorze ans", artist: "Edgar Degas" },
+  { id: "la-danse", title: "La Danse", artist: "Jean-Baptiste Carpeaux" },
+  { id: "porte-enfer", title: "La Porte de l'Enfer", artist: "Auguste Rodin" },
+  { id: "age-airain", title: "L'Âge d'airain", artist: "Auguste Rodin" }
 ];
 
 export default async function handler(req, res) {
@@ -23,12 +39,18 @@ export default async function handler(req, res) {
     }
 
     const prompt = `
-      Tu es l'assistant d'un musée. Identifie si cette photo correspond à l'une des œuvres suivantes :
+      Tu es l'assistant expert du Musée d'Orsay.
+      Identifie si cette photo (qui peut être prise de biais, en gros plan, avec des reflets, dans une vitrine ou sur un écran) correspond à l'une des œuvres de cette liste :
       ${JSON.stringify(ARTWORKS_LIST)}
-      
-      Réponds UNIQUEMENT au format JSON strict, sans texte autour :
-      { "artworkId": "id-de-loeuvre-ou-null", "confidence": 0.95 }
-      Si la photo ne correspond à aucune œuvre de la liste, mets "artworkId": null.
+
+      Règles importantes :
+      - Si l'œuvre est reconnaissable même partiellement, renvoie son "artworkId" exact tel qu'écrit dans la liste.
+      - Pour "La Cathédrale de Rouen (série)", accepte n'importe quelle toile de la série des cathédrales de Rouen de Monet.
+      - Ne confonds pas "La Nuit étoilée (sur le Rhône)" avec celle de New York.
+      - Si ce n'est clairement aucune œuvre de la liste, mets "artworkId": null.
+
+      Réponds UNIQUEMENT en JSON strict :
+      { "artworkId": "id-exact-ou-null", "confidence": 0.95 }
     `;
 
     const response = await ai.models.generateContent({

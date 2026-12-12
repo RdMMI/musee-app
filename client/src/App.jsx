@@ -56,6 +56,39 @@ export default function App() {
     setTimeout(() => setToast(null), 3500);
   };
 
+  // Compression automatique de l'image avant envoi (évite la limite 4.5 Mo de Vercel)
+  const compressImage = (file) =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        img.src = ev.target.result;
+      };
+      img.onload = () => {
+        const maxSize = 1024;
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+        resolve(dataUrl);
+      };
+      img.onerror = reject;
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
   // 2. Scan photo (caméra ou galerie) via /api/scan
   const handleScan = async (e) => {
     const file = e.target.files[0];
@@ -64,51 +97,54 @@ export default function App() {
     setIsScanning(true);
     setScanError("");
 
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      setScanPreview(reader.result);
-      try {
-        const base64Data = reader.result.split(",")[1];
-        const response = await fetch("/api/scan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            imageBase64: base64Data,
-            mimeType: file.type,
-          }),
-        });
+    try {
+      const compressedDataUrl = await compressImage(file);
+      setScanPreview(compressedDataUrl);
 
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Erreur serveur");
+      const base64Data = compressedDataUrl.split(",")[1];
+      const response = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageBase64: base64Data,
+          mimeType: "image/jpeg",
+        }),
+      });
 
-        if (data.artworkId) {
-          const found = artworks.find((a) => a.id === data.artworkId);
-          if (found) {
-            await setDoc(
-              doc(db, "users", user.uid),
-              { unlockedArtworks: arrayUnion(data.artworkId) },
-              { merge: true }
-            );
-            setUnlocked((prev) => (prev.includes(data.artworkId) ? prev : [...prev, data.artworkId]));
-            showToast(`${found.number} · ${found.title} débloquée !`, "Cartel & anecdote disponibles.");
-            setActiveTab("artdex");
-            setSelectedArtwork(found);
-          } else {
-            setScanError("Œuvre reconnue, mais introuvable dans Firestore.");
-          }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Erreur serveur");
+
+      if (data.artworkId) {
+        const found = artworks.find((a) => a.id === data.artworkId);
+        if (found) {
+          await setDoc(
+            doc(db, "users", user.uid),
+            { unlockedArtworks: arrayUnion(data.artworkId) },
+            { merge: true }
+          );
+          setUnlocked((prev) =>
+            prev.includes(data.artworkId) ? prev : [...prev, data.artworkId]
+          );
+          showToast(
+            `${found.number} · ${found.title} débloquée !`,
+            "Cartel & anecdote disponibles."
+          );
+          setActiveTab("artdex");
+          setSelectedArtwork(found);
         } else {
-          setScanError("Aucune œuvre du parcours reconnue. Essaie de mieux cadrer.");
+          setScanError("Œuvre reconnue, mais introuvable dans Firestore.");
         }
-      } catch (err) {
-        console.error(err);
-        setScanError(err.message || "Erreur lors de l'analyse.");
-      } finally {
-        setIsScanning(false);
-        setScanPreview(null);
-        e.target.value = "";
+      } else {
+        setScanError("Aucune œuvre du parcours reconnue. Essaie de mieux cadrer.");
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error(err);
+      setScanError(err.message || "Erreur lors de l'analyse.");
+    } finally {
+      setIsScanning(false);
+      setScanPreview(null);
+      e.target.value = "";
+    }
   };
 
   // Calculs de progression
@@ -131,9 +167,9 @@ export default function App() {
   });
 
   return (
-    <div className="min-h-screen flex justify-center items-start sm:py-6 bg-[#E3DDD3]">
-      <div className="relative w-full max-w-[430px] min-h-screen sm:min-h-[852px] sm:h-[852px] bg-[#F4F1EA] sm:rounded-[38px] sm:border sm:border-[#CFC7B9] sm:shadow-[0_24px_60px_rgba(43,48,58,0.18)] overflow-hidden flex flex-col">
-        
+    <div className="h-[100dvh] sm:min-h-screen flex justify-center items-center bg-[#E3DDD3] overflow-hidden">
+      <div className="relative w-full max-w-[430px] h-[100dvh] sm:h-[852px] bg-[#F4F1EA] sm:rounded-[38px] sm:border sm:border-[#CFC7B9] sm:shadow-[0_24px_60px_rgba(43,48,58,0.18)] overflow-hidden flex flex-col">
+
         {/* Input fichier caché (caméra + galerie) */}
         <input
           ref={fileInputRef}
@@ -145,8 +181,8 @@ export default function App() {
         />
 
         {/* ==================== CONTENU PRINCIPAL ==================== */}
-        <main className="flex-1 overflow-y-auto no-scrollbar pb-28">
-          
+        <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-28">
+
           {/* VUE 1 : ARTDEX */}
           {activeTab === "artdex" && (
             <section className="px-4 pt-5">
