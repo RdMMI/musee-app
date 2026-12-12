@@ -181,7 +181,7 @@ export default function App() {
         />
 
         {/* ==================== CONTENU PRINCIPAL ==================== */}
-        <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-28">
+        <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar pb-28">
 
           {/* VUE 1 : ARTDEX */}
           {activeTab === "artdex" && (
@@ -593,7 +593,7 @@ export default function App() {
               onClick={(e) => e.stopPropagation()}
               className="animate-sheet w-full h-[92%] bg-[#F4F1EA] rounded-t-[30px] border-t border-[#C5A059]/60 flex flex-col overflow-hidden shadow-2xl"
             >
-              <div className="flex items-center justify-between px-5 pt-3 pb-2.5 bg-[#FAF8F4] border-b border-[#DCD5C9]">
+              <div className="touch-none flex items-center justify-between px-5 pt-3 pb-2.5 bg-[#FAF8F4] border-b border-[#DCD5C9]">
                 <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#5C2C35] text-[#FAF8F4] border border-[#A68246]/40 tracking-wide">
                   {selectedArtwork.number} · DÉBLOQUÉ
                 </span>

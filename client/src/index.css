@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
-body {
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   background-color: #E3DDD3;
   color: #2B303A;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
